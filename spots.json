@@ -1,0 +1,9 @@
+{
+ "north":["Example: North",[
+  ["Camp",-300,130,"Example point. Replace these with your own clan locations."],
+  ["Lake",-285,85,"Example water source."],
+  ["Lookout",-330,335,"Example high ground next to the volcano."]]],
+ "south":["Example: South",[
+  ["Lagoon shore",300,-90,"Example meeting point."],
+  ["Plains",240,-290,"Example open field."]]]
+}

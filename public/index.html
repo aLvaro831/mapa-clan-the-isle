@@ -1,0 +1,349 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Clan map – The Isle</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#0f150e;--panel:#18211a;--line:#2b3a2c;--ink:#ece6d3;--mute:#a3a893;--acc:#d6332a;--leaf:#5f9a52}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 Barlow,system-ui,sans-serif;display:grid;grid-template-columns:minmax(0,1fr) 340px;grid-template-rows:auto minmax(0,1fr);height:100dvh;overflow:hidden}
+header{grid-column:1/-1;background:#132013;padding:8px 14px;display:flex;gap:12px;align-items:center;flex-wrap:wrap;border-bottom:1px solid var(--line)}
+h1{font:700 26px/1 "Barlow Condensed",sans-serif;margin:0}
+h1 b{color:var(--acc)}
+#map{background:#0b2350;height:100%}
+aside{background:var(--panel);border-left:1px solid var(--line);overflow:auto;padding:12px 14px}
+@media(max-width:800px){body{grid-template-columns:minmax(0,1fr);grid-template-rows:auto 62dvh auto;height:auto;overflow:auto}aside{border:0}}
+h2{font:700 21px/1.1 "Barlow Condensed",sans-serif;margin:14px 0 8px}
+h2:first-child{margin-top:0}
+button,input{font:inherit;font-size:16px;min-height:40px;border-radius:8px}
+button{background:var(--acc);color:#fff;border:0;padding:0 14px;font-weight:600;cursor:pointer}
+button.ghost{background:transparent;color:var(--ink);border:1px solid var(--line)}
+button[aria-pressed=true]{background:var(--leaf)}
+input{background:#0f150e;color:var(--ink);border:1px solid var(--line);padding:0 10px;width:100%}
+:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.row{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.row input{flex:1 1 120px;width:auto}
+.coords{margin-left:auto;font:600 15px Barlow;color:var(--mute);background:#0006;padding:4px 10px;border-radius:6px}
+.hint,.status{color:var(--mute);font-size:13px;margin:6px 0}
+.zones{display:flex;gap:6px;flex-wrap:wrap}
+.zones button{min-height:36px;font-size:14px}
+ul{list-style:none;margin:0;padding:0}
+li.it{display:flex;gap:8px;align-items:flex-start;padding:7px 4px;border-bottom:1px solid var(--line);cursor:pointer;border-radius:6px}
+li.it:hover{background:#ffffff0d}
+li.it b{font-family:"Barlow Condensed",sans-serif;font-size:17px;color:#ff6b5f}
+li.it small{display:block;color:var(--mute)}
+li.it .tx{flex:1}
+li.it button{min-height:32px;padding:0 8px;font-size:13px}
+.dot{width:12px;height:12px;border-radius:50%;flex:none;margin-top:5px;border:2px solid #fff}
+.spot{width:18px;height:18px;border-radius:50%;border:2px solid #fff;background:#d6332acc;box-shadow:0 0 0 2px #0008}
+.spotlbl{background:#fff;color:#b3221a;font:700 12px Barlow;padding:0 4px;border:1px solid #b3221a;white-space:nowrap}
+.arealbl{color:#fffc;font:700 15px "Barlow Condensed";text-shadow:0 0 4px #000,0 0 2px #000;white-space:nowrap;text-align:center;pointer-events:none}
+.pin{width:26px;height:26px;border-radius:50% 50% 50% 0;transform:rotate(-45deg);border:2px solid #fff;box-shadow:0 2px 6px #000a;display:grid;place-items:center}
+.pin span{transform:rotate(45deg);color:#fff;font:700 13px Barlow}
+.pin.old{opacity:.45}
+.me{width:22px;height:22px;border-radius:50%;border:3px solid #fff;background:#1fb5ff;box-shadow:0 0 0 3px #1fb5ff66}
+.melbl{background:#1fb5ff;color:#001826;font:700 12px Barlow;padding:0 4px;white-space:nowrap}
+.leaflet-tooltip.spotlbl::before,.leaflet-tooltip.melbl::before{display:none}
+.leaflet-popup-content-wrapper,.leaflet-popup-tip{background:var(--panel);color:var(--ink)}
+.leaflet-popup-content b{font:700 18px "Barlow Condensed";display:block;color:#ff6b5f}
+.leaflet-container{font:inherit}
+dialog{border:0;border-radius:12px;background:var(--panel);color:var(--ink);padding:18px;width:min(92vw,380px)}
+dialog::backdrop{background:#0008}
+dialog label{display:block;font-weight:600;margin:10px 0 4px}
+.types{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:6px}
+.types label{margin:0;display:flex;gap:6px;align-items:center;font-weight:500;border:1px solid var(--line);border-radius:8px;padding:8px;cursor:pointer}
+.types input{width:auto;min-height:auto}
+.routebox{background:#132013ee;color:var(--ink);border:2px solid #fff;border-radius:8px;padding:8px 10px;display:flex;gap:8px;align-items:center;flex-wrap:wrap;max-width:300px;font:600 14px Barlow}
+.routebox button{min-height:34px;font-size:14px;padding:0 10px}
+#gate{position:fixed;inset:0;z-index:5000;display:grid;place-items:center;padding:16px;background:radial-gradient(circle at 50% 30%,#1d3a1c,#070b07 75%)}
+#gate.off{display:none}
+#gate form{width:min(100%,380px);background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:26px 22px;box-shadow:0 20px 60px #000a}
+#gate h1{font-size:34px;margin-bottom:8px}
+#gate p{color:var(--mute);margin:0 0 16px}
+#gate label{display:block;font-weight:600;margin-bottom:6px}
+#gate input{margin-bottom:12px}
+#gate button{width:100%;min-height:46px}
+#gate .err{color:#ff7a70;margin:12px 0 0;min-height:1.4em}
+body.locked>:not(#gate){visibility:hidden}
+.badge{font:600 13px Barlow;background:var(--leaf);color:#fff;border-radius:6px;padding:2px 8px;vertical-align:middle;margin-left:6px}
+[hidden]{display:none!important}
+.end{display:flex;gap:8px;justify-content:flex-end;margin-top:14px}
+</style>
+</head>
+<body class="locked">
+<div id="gate" role="dialog" aria-modal="true" aria-labelledby="gateh">
+  <form id="gatefrm">
+    <h1 id="gateh">Clan map <b>· Gateway</b></h1>
+    <p>Private clan map. Enter the clan password to continue.</p>
+    <label for="key">Password</label>
+    <input id="key" type="password" autocomplete="current-password" placeholder="Ask in the clan Discord" required>
+    <button>Enter</button>
+    <p class="err" id="gateerr" role="alert"></p>
+  </form>
+</div>
+<header>
+  <h1>Clan map <b>· Gateway</b></h1>
+  <span class="coords" id="coords">Lat –, Long –</span>
+</header>
+<div id="map" role="application" aria-label="Gateway map"></div>
+<aside>
+  <div class="row"><h2 style="margin:0;flex:1">Signed in <span class="badge" id="rolebadge" hidden></span></h2><button type="button" class="ghost" id="logout">Log out</button></div>
+  <p class="hint" id="keyhint"></p>
+
+  <h2>Go to coordinates</h2>
+  <form class="row" id="gofrm"><input id="go" placeholder="Paste game coords or Lat, Long" inputmode="text"><button>Go</button></form>
+
+  <h2>My position</h2>
+  <div class="row"><input id="who" maxlength="30" placeholder="Your name"></div>
+  <form class="row" id="mefrm" style="margin-top:6px"><input id="mypos" placeholder="Paste your coords from the game"><button>Share</button></form>
+  <p class="hint">Paste the coordinates as the game copies them (e.g. -120,450.100, 85,300.250, 12,000.000) and the clan will see you in blue. Press Share again whenever you move. With your coordinates here, tap a red point to draw a route to it.</p>
+
+  <h2>Clan markers</h2>
+  <div class="row"><span id="leadertools" hidden><button id="add" aria-pressed="false">+ Add marker</button></span><button id="showold" class="ghost" aria-pressed="false">Show old</button></div>
+  <p class="status" id="status">Connecting…</p>
+  <ul id="pins"></ul>
+
+  <h2>Key locations</h2>
+  <div class="zones" id="zones"></div>
+  <ul id="spots" style="margin-top:8px"></ul>
+  <h2 id="extrah" hidden>Added by leaders</h2>
+  <ul id="extra"></ul>
+</aside>
+
+<dialog id="dlg"><form id="frm">
+  <h2>New marker</h2>
+  <p class="hint" id="dlgpos"></p>
+  <label>Type</label><div class="types" id="types"></div>
+  <label for="note" id="notelbl">Note</label><input id="note" maxlength="80" placeholder="E.g. adult rex heading north">
+  <div id="descrow" hidden><label for="desc">Description</label><input id="desc" maxlength="200" placeholder="What is here, what to watch out for"></div>
+  <div class="end"><button type="button" class="ghost" id="cancel">Cancel</button><button>Save</button></div>
+</form></dialog>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<script>
+{
+// Game coordinates: Lat (north -, south +), Long (west -, east +)
+const B={latMin:-607,latMax:509,lonMin:-505,lonMax:607};
+let ZONES={}; // filled from the server after the password is accepted
+const AREAS=[['Northern Jungle',-312,168],['Highland',-127,-80],['Delta',43,179],['Central Jungle',-49,71],['North Plains',-345,353],['Port',-308,548],['Eastern Jungle',-155,404],['Forks Plains',-119,246],['South Plains',250,-302],['Ridges',-248,-153],['Northern Beach',-383,112],['Lagoon',334,-87],['Southern Beach',397,130],['Sandbank Bay',74,399],['Delta Bay',175,298]];
+const TYPES={enemigo:['Enemy','#d6332a','!'],grow:['Growing / nest','#3d8f3a','G'],agua:['Water / food','#2a7fd6','A'],reunion:['Regroup point','#c98a12','R'],aviso:['Other','#7a4bc4','?']};
+const MAXAGE=2*3600e3;
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const ll=(lat,lon)=>[-lat,lon];               // game -> Leaflet
+const game=p=>[Math.round(-p.lat),Math.round(p.lng)]; // Leaflet -> game
+const ago=t=>{const m=Math.round((Date.now()-t)/60000);return m<1?'now':m<60?`${m} min ago`:m<1440?`${Math.floor(m/60)} h ago`:`${Math.floor(m/1440)} d ago`};
+// Accepts the in-game copy "-120,450.100, 85,300.250,  12,000.000" (lat, long, altitude, with thousands commas)
+// and also map coordinates like "-120, 85". In-game units are divided by 1000 to get map coordinates.
+const parse=s=>{
+  s=String(s);
+  let n=(s.match(/-?\d{1,3}(?:,\d{3})+(?:\.\d+)?|-?\d+(?:\.\d+)?/g)||[]).map(x=>+x.replace(/,/g,''));
+  if(n.length<2)n=(s.match(/-?\d+(?:\.\d+)?/g)||[]).map(Number); // "-330,150" typed by hand
+  if(n.length<2||!n.every(isFinite))return null;
+  const game=n.length>=3||Math.abs(n[0])>=1000||Math.abs(n[1])>=1000;
+  return game?[Math.round(n[0]/1000),Math.round(n[1]/1000)]:[Math.round(n[0]),Math.round(n[1])];
+};
+
+if(!window.L){$('status').textContent='Could not load the map library (Leaflet). Reload the page.';}
+else{
+const bounds=[ll(B.latMax,B.lonMin),ll(B.latMin,B.lonMax)];
+const map=L.map('map',{crs:L.CRS.Simple,minZoom:-1.5,maxZoom:3,zoomSnap:.25,attributionControl:false,maxBounds:L.latLngBounds(bounds).pad(.3)});
+// schematic map; any image that covers the same bounds works here
+L.imageOverlay('mapa.svg',bounds).addTo(map);
+map.fitBounds(bounds);
+map.on('mousemove',e=>{const[a,b]=game(e.latlng);$('coords').textContent=`Lat ${a}, Long ${b}`});
+
+// ---- route: white line from my position to a red point ----
+const routeLayer=L.layerGroup().addTo(map);
+const DIRS=['north','north-east','east','south-east','south','south-west','west','north-west'];
+const RouteCtl=L.Control.extend({options:{position:'topright'},onAdd(){
+  const d=L.DomUtil.create('div','routebox');d.hidden=true;
+  d.innerHTML='<span id="routetxt"></span><button type="button" id="routeclear">Clear route</button>';
+  L.DomEvent.disableClickPropagation(d);return d}});
+const routeCtl=new RouteCtl().addTo(map);
+function myCoords(){
+  const typed=parse($('mypos').value);if(typed)return typed;
+  const w=$('who').value.trim();if(!w||typeof pins==='undefined')return null;
+  const id=posId(w),p=pins.find(x=>x.id===id);return p?[p.lat,p.lon]:null;
+}
+function clearRoute(){routeLayer.clearLayers();routeCtl.getContainer().hidden=true}
+function routeTo(lat,lon,name){
+  const me=myCoords();
+  if(!me){routeCtl.getContainer().hidden=false;$('routetxt').textContent='Put your coordinates in "My position" to see the route.';return}
+  routeLayer.clearLayers();
+  const dLat=lat-me[0],dLon=lon-me[1],dist=Math.round(Math.hypot(dLat,dLon));
+  const ang=(Math.atan2(dLon,-dLat)*180/Math.PI+360)%360;   // 0 = north (lat goes down to the north)
+  const dir=DIRS[Math.round(ang/45)%8];
+  L.polyline([ll(me[0],me[1]),ll(lat,lon)],{color:'#000',weight:7,opacity:.45,interactive:false}).addTo(routeLayer);
+  L.polyline([ll(me[0],me[1]),ll(lat,lon)],{color:'#fff',weight:4,dashArray:'10 8',interactive:false}).addTo(routeLayer);
+  L.circleMarker(ll(me[0],me[1]),{radius:7,color:'#fff',weight:3,fillColor:'#1fb5ff',fillOpacity:1,interactive:false}).addTo(routeLayer);
+  routeCtl.getContainer().hidden=false;
+  $('routetxt').textContent=`To ${name}: ${dist} units, head ${dir}`;
+}
+document.addEventListener('click',e=>{if(e.target.id==='routeclear')clearRoute()});
+try{$('mypos').value=localStorage.getItem('clan-mypos')||''}catch(e){}
+$('mypos').addEventListener('change',()=>{try{localStorage.setItem('clan-mypos',$('mypos').value.trim())}catch(e){}});
+
+const areaLayer=L.layerGroup(AREAS.map(([n,a,b])=>L.marker(ll(a,b),{interactive:false,icon:L.divIcon({className:'arealbl',html:esc(n),iconSize:[120,20],iconAnchor:[60,10]})}))).addTo(map);
+const spotLayers={};
+// point labels only when zoomed in enough
+const lblVis=()=>{const z=map.getZoom()>=0.5;document.querySelectorAll('.spotlbl').forEach(e=>e.style.display=z?'':'none')};
+map.on('zoomend',lblVis);
+
+// clan key locations arrive from the server only after login
+function loadSpots(z){
+  for(const k in spotLayers){spotLayers[k].remove();delete spotLayers[k]}
+  ZONES={};
+  for(const[k,v]of Object.entries(z||{})){
+    if(!Array.isArray(v)||!Array.isArray(v[1]))continue;
+    const zn=String(v[0]),list=v[1].map(s=>[String(s[0]),+s[1],+s[2],String(s[3]||'')]).filter(s=>isFinite(s[1])&&isFinite(s[2]));
+    ZONES[k]=[zn,list];
+    spotLayers[k]=L.layerGroup(list.map(([n,a,b,d])=>L.marker(ll(a,b),{icon:L.divIcon({className:'',html:'<div class="spot"></div>',iconSize:[18,18],iconAnchor:[9,9]})})
+      .bindTooltip(esc(n),{permanent:true,direction:'right',offset:[8,0],className:'spotlbl'})
+      .bindPopup(`<b>${esc(n)}</b>${esc(d)}<br><small>Lat ${a}, Long ${b} · ${esc(zn)}</small>`)
+      .on('click',()=>routeTo(a,b,n)))).addTo(map);
+  }
+  $('zones').innerHTML=Object.entries(ZONES).map(([k,[n]])=>`<button class="ghost" data-z="${esc(k)}">${esc(n)}</button>`).join('');
+  const first=Object.keys(ZONES)[0];
+  if(first)renderSpots(first);else $('spots').innerHTML='';
+  lblVis();
+}
+$('zones').addEventListener('click',e=>{const b=e.target.closest('[data-z]');if(!b||!ZONES[b.dataset.z])return;const z=ZONES[b.dataset.z][1];map.flyToBounds(L.latLngBounds(z.map(([,a,c])=>ll(a,c))).pad(.25));renderSpots(b.dataset.z)});
+function renderSpots(k){const[zn,list]=ZONES[k];$('spots').innerHTML=list.map(([n,a,b,d],i)=>`<li class="it" data-k="${esc(k)}" data-i="${i}"><div class="tx"><b>${esc(n)}</b> ${esc(d)}<small>Lat ${a}, Long ${b}</small></div></li>`).join('')}
+$('spots').addEventListener('click',e=>{const li=e.target.closest('li[data-i]');if(!li)return;const[n,a,b]=ZONES[li.dataset.k][1][+li.dataset.i];map.flyTo(ll(a,b),2);spotLayers[li.dataset.k].eachLayer(m=>{const p=m.getLatLng();if(p.lat===-a&&p.lng===b)setTimeout(()=>m.openPopup(),600)})});
+
+$('gofrm').addEventListener('submit',e=>{e.preventDefault();const p=parse($('go').value);if(!p){$('status').textContent='Could not read those coordinates.';return}const me=myCoords();
+  if(me){routeTo(p[0],p[1],`Lat ${p[0]}, Long ${p[1]}`);L.circleMarker(ll(p[0],p[1]),{radius:7,color:'#fff',weight:3,fillColor:'#d6332a',fillOpacity:1,interactive:false}).addTo(routeLayer);map.flyToBounds(L.latLngBounds([ll(me[0],me[1]),ll(p[0],p[1])]).pad(.3),{maxZoom:2})}
+  else{map.flyTo(ll(p[0],p[1]),2);L.popup().setLatLng(ll(p[0],p[1])).setContent(`<b>Here</b>Lat ${p[0]}, Long ${p[1]}<br><small>Put your coordinates in "My position" to get a route.</small>`).openOn(map)}});
+
+// ---- shared markers (roles: member = own position only, leader = markers + permanent map points) ----
+TYPES.spot=['Map point (permanent)','#d6332a','★'];
+$('types').innerHTML=Object.entries(TYPES).map(([k,[n,c]])=>`<label><input type="radio" name="t" value="${k}" ${k==='enemigo'?'checked':''}><span class="dot" style="background:${c};margin:0"></span>${n}</label>`).join('');
+const isSpot=()=>new FormData($('frm')).get('t')==='spot';
+const typeUi=()=>{const s=isSpot();$('descrow').hidden=!s;$('notelbl').textContent=s?'Name':'Note';$('note').placeholder=s?'E.g. Rex nest':'E.g. adult rex heading north';$('note').maxLength=s?40:80};
+$('types').addEventListener('change',typeUi);
+try{$('who').value=localStorage.getItem('clan-who')||''}catch(e){}
+$('who').addEventListener('change',()=>{try{localStorage.setItem('clan-who',$('who').value.trim())}catch(e){}});
+let db=null,role=null,pins=[],adding=false,showOld=false,draft=null;
+const pinLayer=L.layerGroup().addTo(map);
+const posId=w=>'pos-'+w.toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'').slice(0,30);
+const myPos=()=>{const w=$('who').value.trim();return w?posId(w):''};
+const canDel=p=>role==='leader'||(role==='member'&&p.kind==='pos'&&p.id===myPos());
+
+function renderPins(){
+  pinLayer.clearLayers();
+  const now=Date.now();
+  const spots=pins.filter(p=>p.type==='spot');
+  const vis=pins.filter(p=>p.type!=='spot'&&(showOld||now-p.t<MAXAGE)).sort((a,b)=>b.t-a.t);
+  for(const p of spots){
+    L.marker(ll(p.lat,p.lon),{icon:L.divIcon({className:'',html:'<div class="spot"></div>',iconSize:[18,18],iconAnchor:[9,9]})})
+     .bindTooltip(esc(p.note),{permanent:true,direction:'right',offset:[8,0],className:'spotlbl'})
+     .bindPopup(`<b>${esc(p.note)}</b>${esc(p.desc)}<br><small>Lat ${p.lat}, Long ${p.lon} · added by ${esc(p.who)}</small>`)
+     .on('click',()=>routeTo(p.lat,p.lon,p.note)).addTo(pinLayer);
+  }
+  for(const p of vis){
+    const old=now-p.t>=MAXAGE;
+    if(p.kind==='pos'){
+      L.marker(ll(p.lat,p.lon),{icon:L.divIcon({className:'',html:`<div class="me" style="${old?'opacity:.45':''}"></div>`,iconSize:[22,22],iconAnchor:[11,11]})})
+       .bindTooltip(esc(p.who),{permanent:true,direction:'right',offset:[10,0],className:'melbl'})
+       .bindPopup(`<b>${esc(p.who)}</b>Shared position, ${ago(p.t)}<br><small>Lat ${p.lat}, Long ${p.lon}</small>`).addTo(pinLayer);
+    }else{
+      const T=TYPES[p.type]||TYPES.aviso;
+      L.marker(ll(p.lat,p.lon),{icon:L.divIcon({className:'',html:`<div class="pin ${old?'old':''}" style="background:${T[1]}"><span>${T[2]}</span></div>`,iconSize:[26,26],iconAnchor:[13,30]})})
+       .bindPopup(`<b>${esc(T[0])}</b>${esc(p.note)}<br><small>${esc(p.who)} · ${ago(p.t)} · Lat ${p.lat}, Long ${p.lon}</small>`).addTo(pinLayer);
+    }
+  }
+  lblVis();
+  const del=p=>canDel(p)?`<button class="ghost" data-del="${esc(p.id)}">Remove</button>`:'';
+  $('pins').innerHTML=vis.length?vis.map(p=>{const T=p.kind==='pos'?['Position','#1fb5ff']:(TYPES[p.type]||TYPES.aviso);return `<li class="it" data-go="${p.lat},${p.lon}"><span class="dot" style="background:${T[1]}"></span><div class="tx">${p.kind==='pos'?esc(p.who):esc(T[0])+(p.note?': '+esc(p.note):'')}<small>${p.kind==='pos'?'Position':esc(p.who)} · ${ago(p.t)} · ${p.lat}, ${p.lon}</small></div>${del(p)}</li>`}).join(''):'<li class="hint">No recent markers.</li>';
+  $('extra').innerHTML=spots.map(p=>`<li class="it" data-go="${p.lat},${p.lon}"><div class="tx"><b>${esc(p.note)}</b> ${esc(p.desc)}<small>Lat ${p.lat}, Long ${p.lon} · added by ${esc(p.who)}</small></div>${del(p)}</li>`).join('');
+  $('extrah').hidden=!spots.length;
+}
+setInterval(renderPins,60000);
+
+const listClick=async e=>{
+  const d=e.target.closest('[data-del]');
+  if(d){e.stopPropagation();if(!db)return;d.disabled=true;try{await db.doc('pins/'+d.dataset.del).delete()}catch(err){d.disabled=false;$('status').textContent='Could not remove: '+(err&&err.message||'no permission')}return}
+  const li=e.target.closest('[data-go]');if(li){const[a,b]=li.dataset.go.split(',').map(Number);map.flyTo(ll(a,b),2)}
+};
+$('pins').addEventListener('click',listClick);$('extra').addEventListener('click',listClick);
+const needName=()=>{const w=$('who').value.trim();if(!w){$('who').focus();$('who').placeholder='Type your name first';return null}try{localStorage.setItem('clan-who',w)}catch(e){}return w};
+const noDb=()=>{$('status').textContent='Enter the clan password first.';$('key').focus()};
+
+$('add').addEventListener('click',()=>{if(role!=='leader')return;adding=!adding;$('add').setAttribute('aria-pressed',adding);$('map').style.cursor=adding?'crosshair':'';$('status').textContent=adding?'Tap the map where you want the marker.':'Live.'});
+map.on('click',e=>{if(!adding||role!=='leader')return;draft=game(e.latlng);$('dlgpos').textContent=`Lat ${draft[0]}, Long ${draft[1]}`;$('note').value='';$('desc').value='';typeUi();$('dlg').showModal()});
+$('cancel').addEventListener('click',()=>$('dlg').close());
+$('showold').addEventListener('click',()=>{showOld=!showOld;$('showold').setAttribute('aria-pressed',showOld);renderPins()});
+$('frm').addEventListener('submit',async e=>{
+  e.preventDefault();
+  const spot=isSpot();
+  if(spot&&!$('note').value.trim()){$('note').focus();return}
+  $('dlg').close();
+  const who=needName();if(!who||!draft||!db)return;
+  adding=false;$('add').setAttribute('aria-pressed','false');$('map').style.cursor='';
+  const id=(spot?'s':'p')+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+  try{await db.doc('pins/'+id).set({kind:'pin',lat:draft[0],lon:draft[1],type:new FormData($('frm')).get('t')||'aviso',note:$('note').value.trim(),desc:$('desc').value.trim(),who});$('status').textContent=spot?'Map point added.':'Marker saved.'}
+  catch(err){$('status').textContent='Could not save: '+(err&&err.message||'no permission')}
+});
+$('mefrm').addEventListener('submit',async e=>{
+  e.preventDefault();if(!db)return noDb();
+  const who=needName();if(!who)return;
+  const p=parse($('mypos').value);if(!p){$('status').textContent='Could not read your coordinates. Paste them as the game copies them.';return}
+  try{await db.doc('pins/'+posId(who)).set({kind:'pos',lat:p[0],lon:p[1],who});$('status').textContent='Position shared.';map.flyTo(ll(p[0],p[1]),1.5)}
+  catch(err){$('status').textContent='Could not share: '+(err&&err.message||'no permission')}
+});
+
+// ---- connection to our own server ----
+let es=null;
+const api=(key)=>{
+  const call=async(method,path,body)=>{
+    const r=await fetch('/api/'+path,{method,headers:{'Content-Type':'application/json','X-Clan-Key':key,'X-Clan-Who':encodeURIComponent($('who').value.trim())},body:body?JSON.stringify(body):undefined});
+    const j=await r.json().catch(()=>({}));if(!r.ok)throw new Error(j.error||('error '+r.status));return j;
+  };
+  return{doc:p=>({set:v=>call('PUT',p,v),delete:()=>call('DELETE',p)}),check:()=>call('GET','check'),spots:()=>call('GET','spots')};
+};
+function setRole(r){
+  role=r;
+  $('leadertools').hidden=r!=='leader';
+  $('rolebadge').textContent=r==='leader'?'Leader':r==='member'?'Member':'';
+  $('rolebadge').hidden=!r;
+  $('keyhint').textContent=r==='leader'?'Leader: you can share your position, add markers and permanent map points, and remove anything.':r==='member'?'Member: you can see the clan markers and share your position.':'';
+}
+function lock(msg){
+  document.body.classList.add('locked');$('gate').classList.remove('off');
+  $('gateerr').textContent=msg||'';$('key').value='';setTimeout(()=>$('key').focus(),50);
+}
+async function connect(key){
+  if(es)es.close();es=null;db=null;pins=[];setRole(null);loadSpots({});clearRoute();renderPins();
+  if(!key)return lock('');
+  $('gateerr').textContent='Checking…';
+  let r,z;
+  try{r=await api(key).check();z=await api(key).spots()}
+  catch(err){try{localStorage.removeItem('clan-key')}catch(e){}return lock(err.message)}
+  try{localStorage.setItem('clan-key',key)}catch(e){}
+  document.body.classList.remove('locked');$('gate').classList.add('off');$('gateerr').textContent='';$('key').value='';
+  map.invalidateSize();
+  db=api(key);setRole(r.role==='leader'?'leader':'member');loadSpots(z);
+  $('status').textContent='Connecting…';
+  if(es)es.close();
+  es=new EventSource('/api/stream?key='+encodeURIComponent(key));
+  es.onmessage=e=>{
+    let list=[];try{list=JSON.parse(e.data)}catch(_){}
+    pins=list.map(v=>({id:String(v.id),kind:v.kind==='pos'?'pos':'pin',lat:+v.lat,lon:+v.lon,type:String(v.type||''),note:String(v.note||''),desc:String(v.desc||''),who:String(v.who||'?'),t:+v.t||0})).filter(p=>isFinite(p.lat)&&isFinite(p.lon));
+    $('status').textContent='Live · updates by itself.';renderPins();
+  };
+  es.onerror=()=>{$('status').textContent='Connection lost, retrying…'};
+}
+$('gatefrm').addEventListener('submit',e=>{e.preventDefault();connect($('key').value.trim())});
+$('logout').addEventListener('click',()=>{try{localStorage.removeItem('clan-key')}catch(e){}connect('')});
+let saved='';try{saved=localStorage.getItem('clan-key')||''}catch(e){}
+connect(saved);
+}
+}
+</script>
+</body>
+</html>

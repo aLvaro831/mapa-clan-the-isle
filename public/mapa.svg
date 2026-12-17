@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1112 1116" width="2224" height="2232">
+  <!-- Schematic map drawn for this project. 1 unit = 1 map coordinate: x = long + 505, y = lat + 607 -->
+  <defs><pattern id="g" width="100" height="100" patternUnits="userSpaceOnUse" x="5" y="7"><path d="M100 0H0V100" fill="none" stroke="#fff" stroke-opacity=".09"/></pattern></defs>
+  <rect width="1112" height="1116" fill="#0b2350"/>
+  <g stroke-linejoin="round">
+    <path id="i" d="M120 720Q190 600 270 440T480 300Q560 190 700 160T930 110Q1010 130 1000 220T1070 330Q1060 430 1030 500T940 690Q870 720 810 750T740 900Q700 1010 600 1040T420 1000Q300 1000 210 960T110 860Q90 780 120 720Z" fill="#4c7a3d" stroke="#e2d3a0" stroke-width="16"/>
+    <path d="M560 260Q680 190 800 240T830 400Q740 440 640 410T560 260Z" fill="#35632f"/>
+    <path d="M300 440Q400 370 520 430T520 560Q420 600 320 560T300 440Z" fill="#8c8a4c"/>
+    <path d="M140 780Q220 740 300 800T300 930Q210 940 150 880T140 780Z" fill="#6f9a4a"/>
+    <path d="M790 300l50-60 50 60 20 40h-140z" fill="#8a8074"/><path d="M825 258l15-18 15 18-15 8z" fill="#d6562a"/>
+    <path d="M320 350l34-44 36 44zM380 380l28-36 30 36z" fill="#8a8074"/>
+    <path d="M590 330Q640 430 690 520T690 650Q740 720 810 750M850 380Q800 470 690 520" fill="none" stroke="#3f9bb0" stroke-width="10" stroke-linecap="round"/>
+    <ellipse cx="588" cy="320" rx="34" ry="24" fill="#3f9bb0"/><ellipse cx="430" cy="935" rx="60" ry="34" fill="#3f9bb0"/><ellipse cx="450" cy="500" rx="22" ry="14" fill="#3f9bb0"/>
+  </g>
+  <rect width="1112" height="1116" fill="url(#g)"/>
+</svg>
